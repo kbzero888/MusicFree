@@ -1,6 +1,6 @@
 /** 歌词内容：插件返回 / 关联歌词共用（原始未解析形态） */
 export interface RawLyric {
-    /** 原文：标准行级 LRC 或纯文本 */
+    /** 原文：标准行级 LRC、行内逐字 LRC、ELRC（未加密）或纯文本 */
     rawLrc?: string;
     /** 译文：标准行级 LRC 或纯文本 */
     translation?: string;

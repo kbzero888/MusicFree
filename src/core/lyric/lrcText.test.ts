@@ -195,6 +195,19 @@ describe('toLyricText：交给编辑器的文本', () => {
         ).toStrictEqual({ rawLrc: '[00:01.00]a' });
     });
 
+    it('行内逐字 LRC 与 ELRC 来源换成行级 LRC，编辑器里不出现逐字标签', () => {
+        expect(
+            toLyricText({
+                rawLrc: '[00:01.00]桃[00:01.20]花[00:01.40]诺',
+            }),
+        ).toStrictEqual({ rawLrc: '[00:01.00]桃花诺' });
+        expect(
+            toLyricText({
+                rawLrc: '[00:01.00]<00:01.00>Hello <00:01.50>world',
+            }),
+        ).toStrictEqual({ rawLrc: '[00:01.00]Hello world' });
+    });
+
     it('lines 无效 → 按行级来源处理', () => {
         expect(
             toLyricText({ rawLrc: 'a', lines: [] } as RawLyric),

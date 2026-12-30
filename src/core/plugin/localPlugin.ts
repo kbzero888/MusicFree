@@ -3,7 +3,7 @@
  * 本地 / 下载音乐的 platform = "本地"，getByMediaItem 路由到此，让本地歌走与网络插件同一条
  * getMediaSource / getLyric / getMusicInfo 路径，业务层无需到处特判本地文件
  *
- * 不进注册表、不可装卸、恒可用；definition 用 item.url（编码 file://；0.x 旧条目回退 `$.localPath`，见 legacyLocalPath）+ infra/audioTags 读内嵌 tag/封面 + 旁挂 .lrc
+ * 不进注册表、不可装卸、恒可用；definition 用 item.url（编码 file://；0.x 旧条目回退 `$.localPath`，见 legacyLocalPath）+ infra/audioTags 读内嵌 tag/封面 + 旁挂 .lrc / .elrc
  */
 import { exists, readFile } from '@dr.pogodin/react-native-fs';
 
@@ -45,26 +45,29 @@ const localDefinition: PluginDefinition = {
     },
 };
 
-/** 歌词：同名旁挂 .lrc 优先（用户手动放的覆盖内嵌），否则读内嵌 LYRICS */
+/** 歌词：同名旁挂 .lrc / .elrc 优先（用户手动放的覆盖内嵌），否则读内嵌 LYRICS */
 async function getLocalLyric(item: MusicItem): Promise<RawLyric | null> {
     const uri = localFileUriOf(item);
     if (!uri) {
         return null;
     }
     const path = uriToLocalPath(uri);
-    // 换 basename 最后一段扩展名为 .lrc；无扩展名则追加（避免 replace 不匹配时 lrcPath===path 读到原音频）
+    // 换 basename 最后一段扩展名为歌词后缀；无扩展名则追加（避免 replace 不匹配时读到原音频）
     const dot = path.lastIndexOf('.');
     const slash = path.lastIndexOf('/');
-    const lrcPath = dot > slash ? `${path.slice(0, dot)}.lrc` : `${path}.lrc`;
-    try {
-        if (await exists(lrcPath)) {
-            const rawLrc = await readFile(lrcPath, 'utf8');
-            if (rawLrc.trim()) {
-                return { rawLrc };
+    const base = dot > slash ? path.slice(0, dot) : path;
+    for (const extension of ['lrc', 'elrc']) {
+        try {
+            const lyricPath = `${base}.${extension}`;
+            if (await exists(lyricPath)) {
+                const rawLrc = await readFile(lyricPath, 'utf8');
+                if (rawLrc.trim()) {
+                    return { rawLrc };
+                }
             }
+        } catch {
+            // 旁挂读失败 → 试下一种后缀 / 落内嵌
         }
-    } catch {
-        // 旁挂读失败 → 落内嵌
     }
     try {
         const snapshot = await readTags(uri);

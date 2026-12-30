@@ -4,7 +4,7 @@ import type { IPlayer } from '@/core/player';
 import type { IPluginManager } from '@/core/plugin';
 import type { LyricLine, MusicItem, ParsedLyric } from '@/types';
 
-/** 一份歌词文本：正文与可选的译文，两者都是原始 LRC / 纯文本 */
+/** 一份歌词文本：正文可为标准 LRC、行内逐字 LRC、ELRC 或纯文本，译文为行级 LRC / 纯文本 */
 export interface LyricText {
     rawLrc: string;
     translation?: string;

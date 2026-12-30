@@ -9,7 +9,7 @@ import type {
     ParseLyricOptions,
     ParseLyricResult,
 } from './types';
-import type { LyricLine, ParsedLyric } from '@/types';
+import type { LyricLine, LyricSegment, ParsedLyric } from '@/types';
 
 /** 时间标签 [mm:ss.xx] / [hh:mm:ss.xx]（限 2~3 段，用于给单个标签分类） */
 const TIME_TAG = /^\[\d+:\d+(?::\d+)?(?:\.\d+)?\]$/;
@@ -31,9 +31,23 @@ interface DecodedLyric {
     sourceLines: number;
 }
 
+/** 一行按时间标签拆出的文本；行内逐字写法还会带片段与收尾时刻 */
+interface SplitGroup {
+    times: number[];
+    text: string;
+    segments?: LyricSegment[];
+    end?: number;
+}
+/** 一行正文里由逐字标签切出的文本与时间 */
+interface WordTiming {
+    text: string;
+    segments?: LyricSegment[];
+    end?: number;
+}
 /**
  * 解析歌词文本
  * - 支持一行多时间戳、按时间升序排序并重排下标
+ * - 支持行内逐字 LRC 与 ELRC 的未加密词级时间，转成 LyricLine.textSegments
  * - 标签间允许空白，正文可另起一行；正文后的时间戳开启下一句
  * - 无任何时间戳时降级为纯文本（每行 time 为 0）
  * - 纯元信息（无正文）不产生歌词行
@@ -156,6 +170,9 @@ export function decodeLyric(raw: string): DecodedLyric {
     let ordinal = 0;
     let pendingTimes: number[] = [];
     let pendingTexts: string[] = [];
+    let pendingTiming: { segments?: LyricSegment[]; end?: number } | null = null;
+    // 行级 LRC 正文里夹时间戳与行内逐字写法同形；整首看一次，避免逐行误判
+    const inlineWordLrc = detectInlineWordLrc(raw);
 
     // 遇到下一组时间戳或文件结束才提交，承接另起一行的正文。
     const flushTimed = () => {
@@ -163,28 +180,59 @@ export function decodeLyric(raw: string): DecodedLyric {
             return;
         }
         const text = pendingTexts.join('\n');
+        const segments =
+            pendingTiming?.segments &&
+            pendingTiming.segments.map(segment => segment.text).join('') ===
+                text
+                ? pendingTiming.segments
+                : undefined;
+        const end = pendingTiming?.end;
         const current = text.length > 0 ? ordinal++ : -1;
         for (const time of pendingTimes) {
-            timedLines.push({ line: { time, text }, ordinal: current });
+            const line: LyricLine = { time, text };
+            const shift = time - pendingTimes[0]!;
+            if (segments?.length) {
+                line.textSegments = segments.map(segment => {
+                    const shifted: LyricSegment = {
+                        time: segment.time + shift,
+                        text: segment.text,
+                    };
+                    if (segment.end !== undefined) {
+                        shifted.end = segment.end + shift;
+                    }
+                    return shifted;
+                });
+            }
+            if (end !== undefined) {
+                line.end = end + shift;
+            }
+            timedLines.push({ line, ordinal: current });
         }
         pendingTimes = [];
         pendingTexts = [];
+        pendingTiming = null;
     };
 
     for (const rawLine of raw.split(LINE_BREAK)) {
-        const groups = splitLyricLine(
-            rawLine.trim(),
-            meta,
-            pendingTimes.length > 0,
-        );
-        for (const { times, text } of groups) {
+        const line = rawLine.trim();
+        const groups = inlineWordLrc
+            ? splitInlineWordLine(line, meta, pendingTimes.length > 0)
+            : splitLyricLine(line, meta, pendingTimes.length > 0);
+        for (const group of groups) {
+            const { times, text } = group;
             if (times.length > 0) {
                 // 不把下一行的时间戳合到前一组，保留仅含时间戳的空白行。
                 flushTimed();
                 pendingTimes = times;
                 pendingTexts = text.length > 0 ? [text] : [];
+                pendingTiming =
+                    group.segments !== undefined || group.end !== undefined
+                        ? { segments: group.segments, end: group.end }
+                        : null;
             } else if (pendingTimes.length > 0) {
                 pendingTexts.push(text);
+                // 正文另起一行后，原来的逐字片段已经覆盖不了整句
+                pendingTiming = null;
             } else {
                 plainTexts.push(text);
                 ordinal += 1;
@@ -220,6 +268,39 @@ export function decodeLyric(raw: string): DecodedLyric {
 }
 
 /**
+ * 是否按行内逐字 LRC 解析整份文本。
+ *
+ * `[00:01]A [00:05]B` 这类一行多时间戳的旧写法，与 `[00:01]A[00:01.2]B` 的逐字写法同形，
+ * 不能只看有没有多个标签。整首里至少有一行明显是逐字（四个文字块，或三个且相邻不超过 2 秒）才认定。
+ * 这样单看一条 `[00:01]A [00:05]B [00:10]C` 仍走原来的行级解析。
+ */
+function detectInlineWordLrc(raw: string): boolean {
+    for (const rawLine of raw.split(LINE_BREAK)) {
+        const groups = splitLyricLine(rawLine.trim(), {}, false);
+        // 一段正文前不论连着几个时间标签都只算一个文字块；取紧挨正文的时刻判断先后
+        const timed = groups
+            .filter(group => group.times.length > 0 && group.text.length > 0)
+            .map(group => group.times[group.times.length - 1]!);
+        if (timed.length < 3) {
+            continue;
+        }
+        if (timed.some((time, i) => i > 0 && time < timed[i - 1]!)) {
+            continue;
+        }
+        if (timed.length >= 4) {
+            return true;
+        }
+        if (
+            timed[1]! - timed[0]! <= 2 &&
+            timed[2]! - timed[1]! <= 2
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * 按时间标签拆分一行：连续标签共用正文，正文后的时间标签另起一组。
  * 元标签只在行首读取；普通方括号和非法时间标签保留为正文。
  * continuation 表示承接上一行时间戳，此时正文可以先于本行的时间标签。
@@ -228,8 +309,8 @@ function splitLyricLine(
     line: string,
     meta: LyricMeta,
     continuation: boolean,
-): { times: number[]; text: string }[] {
-    const groups: { times: number[]; text: string }[] = [];
+): SplitGroup[] {
+    const groups: SplitGroup[] = [];
     let times: number[] = [];
     let textStart = 0;
     let scan = 0;
@@ -253,7 +334,7 @@ function splitLyricLine(
                 if (times.length === 0 && !continuation) {
                     break;
                 }
-                groups.push({ times, text });
+                groups.push(withAngleWordTags({ times, text }));
                 times = [];
                 leading = false;
             }
@@ -271,11 +352,171 @@ function splitLyricLine(
         scan = end + 1;
     }
 
-    const text = line.slice(textStart).trim();
+    let text = line.slice(textStart).trim();
     if (times.length > 0 || text.length > 0) {
-        groups.push({ times, text });
+        groups.push(withAngleWordTags({ times, text }));
     }
     return groups;
+}
+
+/** 正文里的合法 <mm:ss.xx> 词级标签转成逐字片段；没有标签时原样返回 */
+function withAngleWordTags(group: SplitGroup): SplitGroup {
+    const start = group.times[0];
+    if (start === undefined) {
+        return group;
+    }
+    const timing = parseTaggedWords(group.text, start, '<', '>');
+    if (!timing) {
+        return group;
+    }
+    return {
+        times: group.times,
+        text: timing.text,
+        segments: timing.segments,
+        end: timing.end,
+    };
+}
+
+/**
+ * 行内逐字 LRC：整份文本已判定为逐字格式时，一行只拆成一句，方括号时间标签都当词级标签。
+ * 没有行首时间标签（承接上一行的正文）仍走原来的行级拆分。
+ */
+function splitInlineWordLine(
+    line: string,
+    meta: LyricMeta,
+    continuation: boolean,
+): SplitGroup[] {
+    const times: number[] = [];
+    let pos = 0;
+    while (pos < line.length) {
+        let scan = pos;
+        while (scan < line.length && /\s/.test(line[scan]!)) {
+            scan += 1;
+        }
+        if (line[scan] !== '[') {
+            break;
+        }
+        const end = line.indexOf(']', scan + 1);
+        if (end < 0) {
+            break;
+        }
+        const tag = line.slice(scan, end + 1);
+        const time = parseTimeTag(tag);
+        if (time !== null) {
+            times.push(time);
+            pos = end + 1;
+            continue;
+        }
+        if (parseMetaTag(meta, tag)) {
+            pos = end + 1;
+            continue;
+        }
+        break;
+    }
+    if (times.length === 0) {
+        return splitLyricLine(line, meta, continuation);
+    }
+    const body = line.slice(pos).trim();
+    if (body.length === 0) {
+        return [{ times, text: '' }];
+    }
+    const timing = parseTaggedWords(body, times[0]!, '[', ']');
+    if (!timing) {
+        return [withAngleWordTags({ times, text: body })];
+    }
+    return [
+        {
+            times,
+            text: timing.text,
+            segments: timing.segments,
+            end: timing.end,
+        },
+    ];
+}
+
+/**
+ * 从正文里取出一串词级时间标签，保留标签之间的空白，并去掉整行首尾空白。
+ * 末尾没有正文的时间标签作为收尾时刻；时间倒序等无效片段只保留纯文字，不产生逐字时间。
+ */
+function parseTaggedWords(
+    body: string,
+    start: number,
+    open: '<' | '[',
+    close: '>' | ']',
+): WordTiming | null {
+    const tokens: { time: number; text: string }[] = [];
+    let current = start;
+    let textStart = 0;
+    let scan = 0;
+    let found = false;
+    while (scan < body.length) {
+        const begin = body.indexOf(open, scan);
+        if (begin < 0) {
+            break;
+        }
+        const end = body.indexOf(close, begin + 1);
+        if (end < 0) {
+            break;
+        }
+        const tag = body.slice(begin, end + 1);
+        const time = parseTimeTag(`[${tag.slice(1, -1)}]`);
+        if (time === null) {
+            scan = begin + 1;
+            continue;
+        }
+        found = true;
+        tokens.push({ time: current, text: body.slice(textStart, begin) });
+        current = time;
+        textStart = end + 1;
+        scan = textStart;
+    }
+    if (!found) {
+        return null;
+    }
+    tokens.push({ time: current, text: body.slice(textStart) });
+
+    const segments: LyricSegment[] = [];
+    let separator = false;
+    for (const token of tokens) {
+        const text = token.text.trim();
+        if (text.length === 0) {
+            // 标签之间只有空白：留到下一个文字块前补一个空格，不单独成一个片段
+            if (token.text.length > 0) {
+                separator = true;
+            }
+            continue;
+        }
+        const leading = /^\s/.test(token.text);
+        const nextToPrevious = segments[segments.length - 1];
+        if (nextToPrevious && (separator || leading)) {
+            nextToPrevious.text += ' ';
+        }
+        segments.push({ time: token.time, text });
+        separator = /\s$/.test(token.text);
+    }
+    if (segments.length === 0) {
+        return { text: '' };
+    }
+    const text = segments.map(segment => segment.text).join('');
+    let previous = start;
+    for (const segment of segments) {
+        if (segment.time < start || segment.time < previous) {
+            return { text };
+        }
+        previous = segment.time;
+    }
+    const tail = tokens[tokens.length - 1];
+    const lastSegment = segments[segments.length - 1];
+    const end =
+        tail &&
+        segments.length > 0 &&
+        lastSegment &&
+        tail.text.trim() === '' &&
+        tail.time >= previous &&
+        tail.time > lastSegment.time
+            ? tail.time
+            : undefined;
+    return { text, segments, end };
 }
 
 /** [mm:ss.xx] / [hh:mm:ss.xx] → 秒；非合法时间标签返回 null */

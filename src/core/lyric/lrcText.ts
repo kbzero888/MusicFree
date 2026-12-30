@@ -1,8 +1,8 @@
 /**
  * 交到用户手里的歌词文本（编辑器预填，以及由它保存下来的自定义词）：只给标准行级 LRC
  *
- * 逐字时间、音译、背景人声这些是插件协议里的结构，LRC 表达不了，也不该让用户在文本框里面对它们。
- * 来源是结构化歌词时，由解析出的歌词行（也就是界面上显示的那份）重新生成；本来就是行级文本的原样给
+ * 逐字时间、音译、背景人声这些不该让用户在文本框里面对。来源是结构化歌词、行内逐字 LRC 或 ELRC 时，
+ * 由解析出的歌词行（也就是界面上显示的那份）重新生成行级 LRC；本来就是行级文本的原样给
  */
 import { normalizeRawLyric, parseRawLyric } from './structured';
 
@@ -17,6 +17,14 @@ function toLyricText(raw: RawLyric | null): LyricText | null {
     const lyric = normalizeRawLyric(raw);
     if (lyric.lines) {
         return formatLrc(parseRawLyric(lyric).lines);
+    }
+    const parsed = parseRawLyric(lyric).lines;
+    if (
+        parsed.some(
+            line => line.textSegments !== undefined || line.end !== undefined,
+        )
+    ) {
+        return formatLrc(parsed);
     }
     return lyric.translation === undefined
         ? { rawLrc: lyric.rawLrc ?? '' }

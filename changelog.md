@@ -13,6 +13,7 @@
 - 支持状态栏歌词自动避开前置摄像头挖孔（#783）
 - 支持在音效设置里调高音量（仅 Android）（#780）
 - 支持调整桌面小部件的背景不透明度（#788）
+- 支持解析 LRC 和 ELRC 的未加密逐字歌词
 
 ### 变更
 
@@ -56,6 +57,7 @@
 - Status bar lyrics now skip around the front camera cutout (#783)
 - You can now boost the volume in Sound Effects (Android only) (#780)
 - Adjustable background opacity for home screen widgets (#788)
+- Word-by-word lyrics in unencrypted LRC and ELRC are now supported
 
 ### Changed
 

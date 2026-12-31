@@ -165,6 +165,13 @@ describe('配置值域校验', () => {
         );
         expect(config.isValid('floatingLyric.textColor', '#FFF')).toBe(false);
         expect(config.isValid('floatingLyric.textColor', 'white')).toBe(false);
+
+        expect(config.isValid('lyric.highlightColor', '#34c759')).toBe(true);
+        expect(config.isValid('lyric.highlightColor', '#34c75980')).toBe(true);
+        expect(config.isValid('lyric.highlightColor', '#34c7')).toBe(false);
+        expect(config.isValid('lyric.highlightColor', 'rgb(1,2,3)')).toBe(
+            false,
+        );
     });
 
     it('复合结构：均衡器增益 / 订阅源', () => {

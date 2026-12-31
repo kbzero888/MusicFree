@@ -1,15 +1,23 @@
 {
-  "extends": "@react-native/typescript-config",
-  "compilerOptions": {
-    "types": ["jest"],
-    "paths": {
-      "@/*": ["./src/*"]
+    "extends": "@react-native/typescript-config",
+    "compilerOptions": {
+        "types": ["jest"],
+        "paths": {
+            "@/*": ["./src/*"]
+        },
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitOverride": true,
+        "noUncheckedIndexedAccess": true
     },
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true,
-    "noUncheckedIndexedAccess": true
-  },
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "**/Pods", "tmp", "src/pluginRuntime/*.ts", "src/pluginRuntime/globals", "src/pluginRuntime/net"]
+    "include": ["**/*.ts", "**/*.tsx"],
+    "exclude": [
+        "**/node_modules",
+        "**/Pods",
+        "tmp",
+        "V*",
+        "src/pluginRuntime/*.ts",
+        "src/pluginRuntime/globals",
+        "src/pluginRuntime/net"
+    ]
 }

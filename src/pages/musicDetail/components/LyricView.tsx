@@ -72,6 +72,8 @@ export const LyricView = memo(function LyricViewBase({
     );
     const showTranslation = useConfig('lyric.showTranslation') ?? false;
     const showRomanization = useConfig('lyric.showRomanization') ?? false;
+    const highlightColor =
+        useConfig('lyric.highlightColor') ?? colors.coverAccent;
     const { status, lines, timed } = useLyric();
     const { index: activeIndex } = useCurrentLyricLine();
     // 背景人声的两个颜色：由主行的颜色调淡得到
@@ -81,8 +83,8 @@ export const LyricView = memo(function LyricViewBase({
         [colors.coverTextSecondary],
     );
     const backgroundActiveColor = useMemo(
-        () => rgbaString(toRgba(colors.coverAccent, BACKGROUND_ACTIVE_ALPHA)),
-        [colors.coverAccent],
+        () => rgbaString(toRgba(highlightColor, BACKGROUND_ACTIVE_ALPHA)),
+        [highlightColor],
     );
     /*
      * 带结构化信息的歌词：当前行附近的几行交给歌词时钟驱动（按各行自己的起止高亮、有片段就逐字），
@@ -341,7 +343,7 @@ export const LyricView = memo(function LyricViewBase({
                             showTranslation={showTranslation}
                             showRomanization={showRomanization}
                             dimColor={colors.coverTextSecondary}
-                            activeColor={colors.coverAccent}
+                            activeColor={highlightColor}
                             backgroundDimColor={backgroundDimColor}
                             backgroundActiveColor={backgroundActiveColor}
                             sizes={sizes}

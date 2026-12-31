@@ -14,6 +14,7 @@
 - 支持在音效设置里调高音量（仅 Android）（#780）
 - 支持调整桌面小部件的背景不透明度（#788）
 - 支持解析 LRC 和 ELRC 的未加密逐字歌词
+- 支持自定义歌词高亮颜色，可选标准色或输入 RGB/Hex
 
 ### 变更
 
@@ -49,6 +50,7 @@
 - 忽略插件声明的 `appVersion`，移除「忽略插件的应用版本要求」设置。0.x 兼容逻辑（探测歌单搜索类型、读取歌曲自带歌词等）改为对所有插件生效，只在缺少新写法时介入。
 - 推荐歌单首次加载会用 `{ id: "", title: "" }` 调用 `getRecommendPlaylistsByTag`，与桌面版一致。不再要求插件实现 `getRecommendPlaylistTags`。
 - 下载时，如果 `getMediaSource` 没有返回可下载的地址，会依次使用歌曲自带的 `source[q]`、`qualities[q].url` 和 `url`。
+- 更新文件目录 `V*` 不再参与类型检查、Lint 和测试。
 
 ### Added
 
@@ -58,6 +60,7 @@
 - You can now boost the volume in Sound Effects (Android only) (#780)
 - Adjustable background opacity for home screen widgets (#788)
 - Word-by-word lyrics in unencrypted LRC and ELRC are now supported
+- Custom lyric highlight colors, with standard presets and RGB/Hex input
 
 ### Changed
 
@@ -93,6 +96,7 @@
 - The `appVersion` declared by plugins is ignored, and the setting to ignore it has been removed. Compatibility handling for 0.x plugins (playlist search type detection, lyrics carried by songs and so on) now applies to every plugin, but only where the newer form is missing.
 - Recommended playlists first call `getRecommendPlaylistsByTag` with `{ id: "", title: "" }`, the same as on desktop. Plugins no longer need to implement `getRecommendPlaylistTags`.
 - When `getMediaSource` returns no downloadable URL, downloads fall back to the song's own `source[q]`, `qualities[q].url` and `url`, in that order.
+- Update folders named `V*` are excluded from type checking, linting and tests.
 
 ## [1.0.2] - 2026-12-20
 

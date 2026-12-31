@@ -90,6 +90,8 @@ export interface ConfigSchema {
     'lyric.showTranslation': boolean;
     /** 显示音译（歌词画布的原文上方）；由歌词页的「音译」开关写入 */
     'lyric.showRomanization': boolean;
+    /** 歌词高亮色：`#RRGGBB` / `#RRGGBBAA`；未设 = 跟随主题的 coverAccent */
+    'lyric.highlightColor': string;
 
     // —— 悬浮歌词（Android 悬浮窗）——
     // 两种形态互斥单选：桌面歌词卡（可交互）与状态栏条（纯展示）
@@ -343,6 +345,7 @@ export const configRules = {
     'lyric.fontSize': oneOf('small', 'standard', 'large', 'xlarge'),
     'lyric.showTranslation': isBoolean,
     'lyric.showRomanization': isBoolean,
+    'lyric.highlightColor': stringMatching(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i),
     'floatingLyric.enabled': isBoolean,
     'floatingLyric.mode': oneOf('desktop', 'statusBar'),
     'floatingLyric.textColor': stringMatching(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i),

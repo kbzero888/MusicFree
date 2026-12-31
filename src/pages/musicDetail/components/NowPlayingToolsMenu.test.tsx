@@ -59,6 +59,9 @@ jest.mock('@/widgets/hooks/useOpenAudioEffect', () => ({
 jest.mock('@/widgets/overlays/ActionSheetPanel', () => ({
     showActionSheetPanel: (options: unknown) => mockShowActionSheet(options),
 }));
+jest.mock('@/widgets/overlays/LyricColorPanel', () => ({
+    showLyricColorPanel: jest.fn(),
+}));
 jest.mock('@/widgets/overlays/LyricFontSizePanel', () => ({
     showLyricFontSizePanel: jest.fn(),
 }));
@@ -117,6 +120,7 @@ function openMenu(): ActionSheetItem[] {
 
 const ROMANIZATION = 'musicDetail.lyricTools.romanization';
 const TRANSLATE = 'musicDetail.lyricTools.translate';
+const COLOR = 'musicDetail.lyricTools.color';
 
 beforeEach(() => {
     mockLyric.hasTranslation = false;
@@ -155,6 +159,13 @@ it('只有译文：列出翻译，是可点的开关，紧跟在搜索歌词之�
     });
     expect(items[at]?.disabled).toBeUndefined();
     expect(items.some(item => item.label === ROMANIZATION)).toBe(false);
+});
+
+it('短窗口菜单里同样有歌词颜色入口', () => {
+    const items = openMenu();
+    expect(items.find(item => item.label === COLOR)).toMatchObject({
+        icon: 'palette',
+    });
 });
 
 it('只有音译：列出音译，不列翻译', () => {

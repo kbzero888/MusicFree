@@ -195,6 +195,7 @@
         "lyricTools": {
             "offset": "时间偏移",
             "fontSize": "字体大小",
+            "color": "颜色",
             "translate": "翻译",
             "romanization": "音译",
             "floatingLyric": "悬浮歌词",
@@ -222,6 +223,32 @@
         },
         "a11y": {
             "group": "歌词字体大小"
+        }
+    },
+    "lyricColorPanel": {
+        "title": "歌词颜色",
+        "standardColors": "标准色",
+        "rgb": "RGB",
+        "channels": {
+            "red": "R",
+            "green": "G",
+            "blue": "B"
+        },
+        "preset": {
+            "red": "红色",
+            "orange": "橙色",
+            "yellow": "黄色",
+            "green": "绿色",
+            "cyan": "青色",
+            "blue": "蓝色",
+            "purple": "紫色",
+            "pink": "粉色"
+        },
+        "restoreDefault": "恢复默认",
+        "a11y": {
+            "red": "红色通道",
+            "green": "绿色通道",
+            "blue": "蓝色通道"
         }
     },
     "lyricOffsetPanel": {

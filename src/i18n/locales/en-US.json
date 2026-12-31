@@ -196,6 +196,7 @@
         "lyricTools": {
             "offset": "Offset",
             "fontSize": "Font size",
+            "color": "Color",
             "translate": "Translate",
             "romanization": "Romanization",
             "floatingLyric": "Floating Lyrics",
@@ -223,6 +224,32 @@
         },
         "a11y": {
             "group": "Lyric font size"
+        }
+    },
+    "lyricColorPanel": {
+        "title": "Lyric color",
+        "standardColors": "Standard colors",
+        "rgb": "RGB",
+        "channels": {
+            "red": "R",
+            "green": "G",
+            "blue": "B"
+        },
+        "preset": {
+            "red": "Red",
+            "orange": "Orange",
+            "yellow": "Yellow",
+            "green": "Green",
+            "cyan": "Cyan",
+            "blue": "Blue",
+            "purple": "Purple",
+            "pink": "Pink"
+        },
+        "restoreDefault": "Restore default",
+        "a11y": {
+            "red": "Red channel",
+            "green": "Green channel",
+            "blue": "Blue channel"
         }
     },
     "lyricOffsetPanel": {

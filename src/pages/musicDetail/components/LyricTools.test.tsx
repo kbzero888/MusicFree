@@ -1,8 +1,10 @@
 /**
  * 歌词工具行：「翻译」「音译」已移到歌词画布右下角（见 LyricToggles.test.tsx），
- * 这一行只剩偏移 / 字号 / 搜索 / 桌面歌词（Android）/ 更多，且不随有无译文、音译增减
+ * 这一行只剩偏移 / 字号 / 颜色 / 搜索 / 桌面歌词（Android）/ 更多，且不随有无译文、音译增减
  */
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+
+import { showLyricColorPanel } from '@/widgets/overlays/LyricColorPanel';
 
 import { LyricTools } from './LyricTools';
 
@@ -28,6 +30,9 @@ jest.mock('@/infra/device', () => ({
 }));
 jest.mock('@/widgets/overlays/ActionSheetPanel', () => ({
     showActionSheetPanel: jest.fn(),
+}));
+jest.mock('@/widgets/overlays/LyricColorPanel', () => ({
+    showLyricColorPanel: jest.fn(),
 }));
 jest.mock('@/widgets/overlays/LyricFontSizePanel', () => ({
     showLyricFontSizePanel: jest.fn(),
@@ -75,13 +80,22 @@ afterEach(() => {
 const ANDROID_ROW = [
     'musicDetail.lyricTools.offset',
     'musicDetail.lyricTools.fontSize',
+    'musicDetail.lyricTools.color',
     'musicDetail.searchLyric',
     'musicDetail.lyricTools.floatingLyric',
     'common.more',
 ];
 
-it('Android：偏移 / 字号 / 搜索 / 桌面歌词 / 更多五个', () => {
+it('Android：偏移 / 字号 / 颜色 / 搜索 / 桌面歌词 / 更多六个', () => {
     expect(buttons().map(props => props.label)).toEqual(ANDROID_ROW);
+});
+
+it('颜色按钮打开歌词颜色面板', () => {
+    const color = buttons().find(
+        props => props.label === 'musicDetail.lyricTools.color',
+    );
+    act(() => color?.onPress());
+    expect(showLyricColorPanel).toHaveBeenCalledTimes(1);
 });
 
 it('有译文、有音译也不往工具行里加按钮', () => {
@@ -94,7 +108,7 @@ it('有译文、有音译也不往工具行里加按钮', () => {
     expect(icons).not.toContain('romanization');
 });
 
-it('iOS 没有桌面歌词：四个', () => {
+it('iOS 没有桌面歌词：五个', () => {
     mockDevice.os = 'ios';
     expect(buttons().map(props => props.label)).toEqual(
         ANDROID_ROW.filter(
@@ -107,5 +121,5 @@ it('纯文本歌词：偏移置灰，其余不变', () => {
     mockLyric.timed = false;
     const list = buttons();
     expect(list[0]).toMatchObject({ icon: 'clock', disabled: true });
-    expect(list).toHaveLength(5);
+    expect(list).toHaveLength(ANDROID_ROW.length);
 });

@@ -320,6 +320,7 @@ describe('createBackup', () => {
             'musicDetail.defaultView': 'lyric',
             'lyric.autoSearchLyric': true,
             'lyric.fontSize': 'large',
+            'lyric.highlightColor': '#34c759',
             'floatingLyric.enabled': true,
         };
         configGetStored.mockImplementation((key: string) => set[key]);
